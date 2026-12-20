@@ -1,0 +1,48 @@
+name: Bootstrap binary assets
+
+# One-shot helper: the authoring toolchain that prepared this branch
+# cannot push binary files, so this workflow materialises Julian's
+# actual assets from their committed .b64 payloads and commits the real
+# binaries back. It does not fetch fonts or regenerate the icon mask.
+# Safe to delete once the binaries are in the tree.
+
+on:
+  push:
+    branches: [dev, feature/assets-ci-version]
+    paths:
+      - "assets/**/*.b64"
+      - "tools/materialize_assets.py"
+      - ".github/workflows/bootstrap-assets.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  bootstrap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Materialise actual binary assets
+        run: python tools/materialize_assets.py
+      - name: Commit assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/fonts/LiberationSans-Bold.ttf \
+                  assets/fonts/LiberationSans-Regular.ttf \
+                  assets/fonts/LiberationSerif-Italic.ttf \
+                  assets/accurova_icon_mask.png
+          # Real binaries supersede the base64 sources.
+          git rm -q --ignore-unmatch assets/fonts/LiberationSans-Bold.ttf.b64 \
+                  assets/fonts/LiberationSans-Regular.ttf.b64 \
+                  assets/fonts/LiberationSerif-Italic.ttf.b64 \
+                  assets/accurova_icon_mask.png.b64
+          if git diff --cached --quiet; then
+            echo "assets already up to date"
+          else
+            git commit -m "feat: materialise actual ABCD binary assets"
+            git push
+          fi
