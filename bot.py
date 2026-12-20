@@ -36,6 +36,7 @@ import config
 import layout
 import processor
 from processor import ImageProcessingError
+from version import version_string
 
 logging.basicConfig(
     format="%(asctime)s | %(levelname)s | %(name)s | %(message)s",
@@ -145,8 +146,13 @@ def build_application() -> Application:
 
 
 def main() -> None:
+    # Decode any base64-shipped assets (no-op once real binaries are in
+    # the tree). Imported here so --help-style imports stay side-effect free.
+    from tools.materialize_assets import ensure_assets
+
+    ensure_assets()
     application = build_application()
-    logger.info("ABCD is starting (polling mode)...")
+    logger.info("%s is starting (polling mode)...", version_string())
     application.run_polling(allowed_updates=Update.ALL_TYPES)
 
 

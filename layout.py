@@ -34,10 +34,11 @@ def _paste_accurova_icon(canvas: Image.Image, box: tuple[float, float, float, fl
                           color: tuple[int, int, int]) -> None:
     """Composite the Accurova logo, tinted `color`, into `box` (x0, y0, x1, y1).
 
-    The bundled asset is a light-mode-inverted greyscale alpha mask of the
-    real Accurova logo (assets/accurova_icon_mask.png) — white glyph,
-    black/transparent background — so it can be tinted any colour here
-    and dropped cleanly onto the white footer with no background box.
+    The bundled asset is Julian's actual Accurova greyscale alpha mask
+    (assets/accurova_icon_mask.png, 953x953 from accurova-abcd.zip) —
+    white glyph, black/transparent background — so it can be tinted any
+    colour here and dropped cleanly onto the white footer with no
+    background box. See assets/PROVENANCE.md; do not regenerate it.
     """
     x0, y0, x1, y1 = box
     size = (round(x1 - x0), round(y1 - y0))
