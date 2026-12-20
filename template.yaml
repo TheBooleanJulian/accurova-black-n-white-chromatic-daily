@@ -1,0 +1,56 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  ABCD (Accurova BnW Chromatic Daily) — serverless Telegram webhook.
+  API Gateway HTTP API -> Lambda container image. Scales to zero;
+  cost is per-request (fractions of a cent per photo at bot traffic).
+
+Parameters:
+  TelegramBotToken:
+    Type: String
+    NoEcho: true
+    Description: BotFather token for @accurova_bnw_chromatic_daily_bot
+  TelegramWebhookSecret:
+    Type: String
+    NoEcho: true
+    Description: >
+      Random secret echoed by Telegram in the
+      X-Telegram-Bot-Api-Secret-Token header. Generate one, e.g.
+      `openssl rand -hex 32`, and pass the same value to set_webhook.py.
+  BuildSha:
+    Type: String
+    Default: dev
+    Description: Short commit hash shown in the startup log line.
+
+Resources:
+  AbcdWebhookFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      PackageType: Image
+      MemorySize: 1024
+      Timeout: 30
+      Architectures:
+        - x86_64
+      Environment:
+        Variables:
+          TELEGRAM_BOT_TOKEN: !Ref TelegramBotToken
+          TELEGRAM_WEBHOOK_SECRET: !Ref TelegramWebhookSecret
+          ABCD_TIMEZONE: Asia/Singapore
+          BUILD_SHA: !Ref BuildSha
+      Events:
+        TelegramWebhook:
+          Type: HttpApi
+          Properties:
+            Path: /webhook
+            Method: POST
+    Metadata:
+      DockerContext: .
+      Dockerfile: Dockerfile
+      DockerTag: abcd-webhook
+
+Outputs:
+  WebhookUrl:
+    Description: >
+      Register this URL with Telegram via scripts/set_webhook.py
+      (python scripts/set_webhook.py --url <WebhookUrl>).
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/webhook"

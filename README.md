@@ -29,11 +29,17 @@ server's local timezone (configurable via `ABCD_TIMEZONE`).
 ```
 abcd/
 ├── bot.py            # Telegram transport layer only (python-telegram-bot, polling)
+├── lambda_handler.py # Serverless transport: API Gateway webhook -> same pipeline
 ├── processor.py       # Colour science: HSV masks, optional skin protection, B&W conversion
 ├── layout.py           # Composes the final editorial card (photo + footer)
 ├── colors.py            # Day → theme definitions (brand hex + HSV mask params)
 ├── config.py             # All tunable constants in one place
 ├── requirements.txt
+├── requirements-lambda.txt  # Runtime-only deps for the Lambda image
+├── Dockerfile        # Lambda container image (Python 3.12 base)
+├── template.yaml     # AWS SAM: HTTP API + Lambda function
+├── scripts/
+│   └── set_webhook.py  # Register/remove the Telegram webhook
 ├── .env.example
 ├── assets/
 │   ├── fonts/                     # Julian's bundled Liberation fonts (SIL OFL)
@@ -115,7 +121,9 @@ python tools/materialize_assets.py
 pytest tests/ -v
 ```
 
-Tests cover: each weekday's colour mapping, Asia/Singapore timezone
+Tests cover: the Lambda webhook transport (secret-token auth, photo
+flow end-to-end against a mocked Bot API, oversized/duplicate/corrupt
+updates), each weekday's colour mapping, Asia/Singapore timezone
 correctness (including a UTC-vs-SGT day-boundary case), target-hue pixels
 staying coloured, off-hue and neutral pixels going monochrome, skin-tone
 protection on a warm-hue day, Saturday producing pure monochrome, output
@@ -123,15 +131,63 @@ aspect-ratio preservation, and footer/card sizing.
 
 ## Deploy
 
-Any always-on Python host works (a small VPS, Zeabur, Railway, a Raspberry
-Pi, etc.) since this uses polling rather than webhooks:
+### Production: AWS Lambda webhook (serverless)
 
-1. Push the project to your host.
-2. Install dependencies (`pip install -r requirements.txt`).
-3. Set `TELEGRAM_BOT_TOKEN` (and optionally `ABCD_TIMEZONE`) as real
-   environment variables.
-4. Run `python bot.py` under a process supervisor (systemd, pm2,
-   Zeabur's own process management, etc.) so it restarts if it ever exits.
+ABCD runs in production as a Lambda container image behind an API
+Gateway HTTP API. Telegram pushes each update to the webhook; nothing
+polls and nothing runs between photos, so cost scales to zero (Lambda +
+API Gateway per-request pricing — fractions of a cent per photo at bot
+traffic levels).
+
+Prerequisites: an AWS account, the [AWS SAM CLI](https://docs.aws.amazon.com/serverless-application-model/latest/developerguide/install-sam-cli.html),
+and Docker (SAM builds the container image locally).
+
+```bash
+# 1. Build the Lambda image
+sam build
+
+# 2. Deploy (guided the first time). You will be prompted for:
+#      TelegramBotToken       — from @BotFather
+#      TelegramWebhookSecret  — any random string, e.g. `openssl rand -hex 32`
+#      BuildSha               — short commit hash for the startup log
+sam deploy --guided
+
+# 3. Register the webhook with Telegram (use the WebhookUrl output)
+export TELEGRAM_BOT_TOKEN=...
+export TELEGRAM_WEBHOOK_SECRET=...   # same value as the SAM parameter
+python scripts/set_webhook.py --url <WebhookUrl> --drop-pending-updates
+```
+
+Then send the bot a photo — it should reply with today's card. Verify
+delivery health any time with `getWebhookInfo` (the script prints it).
+
+How it fits together:
+
+- `lambda_handler.py` verifies Telegram's
+  `X-Telegram-Bot-Api-Secret-Token` header against
+  `TELEGRAM_WEBHOOK_SECRET`, downloads the largest photo size, and runs
+  the exact `processor.py` → `layout.py` pipeline `bot.py` uses.
+- `template.yaml` defines the HTTP API (`POST /webhook`) and the Lambda
+  function (1024 MB, 30 s timeout — image processing headroom).
+- `Dockerfile` builds on the AWS Lambda Python 3.12 base image with
+  `requirements-lambda.txt` (runtime deps only; no polling transport).
+- Duplicate deliveries are deduped per warm container by `update_id`
+  (best-effort; see the note in `lambda_handler.py`).
+
+To return to polling (e.g. for local debugging against the live bot),
+run `python scripts/set_webhook.py --delete` first — Telegram will not
+deliver via `getUpdates` while a webhook is registered.
+
+### Local development: polling
+
+Any always-on Python host works for the polling transport (a small VPS,
+Railway, a Raspberry Pi, etc.):
+
+1. Install dependencies (`pip install -r requirements.txt`).
+2. Set `TELEGRAM_BOT_TOKEN` (and optionally `ABCD_TIMEZONE`) as real
+   environment variables, or fill in `.env`.
+3. Run `python bot.py` under a process supervisor so it restarts if it
+   ever exits.
 
 ## Assumptions made
 
