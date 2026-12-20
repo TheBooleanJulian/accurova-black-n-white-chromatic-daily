@@ -6,6 +6,11 @@ files to GitHub (its file API is UTF-8-only and corrupts binaries), so
 the four assets ship as `*.b64` text alongside this script. Running it
 decodes them to the real paths layout.py expects, verifying SHA-256.
 
+Asset provenance: these payloads are Julian's actual files from
+`accurova-abcd.zip` — the 953x953 Accurova icon mask and the three
+Liberation TTFs, byte-for-byte. The icon mask is the source of truth;
+do not regenerate or redraw it. See assets/PROVENANCE.md.
+
 Once the real binaries are committed to the repo (the bootstrap-assets
 workflow does this automatically), this script becomes a no-op and the
 .b64 files can be deleted.
@@ -35,7 +40,7 @@ ASSETS = [
      "eaeaf7f2b12544ecde64290c1fa7ec403ff70fd58b313637b265400b20249242"),
     ("assets/accurova_icon_mask.png.b64",
      "assets/accurova_icon_mask.png",
-     "7cf7537ef983d4ee35e0384282bd3860592a5cd408a0594f8bf050def12b9559"),
+     "f6a642b4c302dfd47daa285a8c87156c2c3d1bda09813506175c76ada6cc4e22"),
 ]
 
 

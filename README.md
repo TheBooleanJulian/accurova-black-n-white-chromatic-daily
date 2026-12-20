@@ -36,8 +36,11 @@ abcd/
 ├── requirements.txt
 ├── .env.example
 ├── assets/
-│   ├── fonts/                     # Bundled Liberation fonts (SIL OFL) — no system-font dependency
-│   └── accurova_icon_mask.png      # Accurova logo, stored as a greyscale alpha mask
+│   ├── fonts/                     # Julian's bundled Liberation fonts (SIL OFL)
+│   ├── accurova_icon_mask.png      # Julian's actual Accurova mask (953x953)
+│   └── PROVENANCE.md               # Asset sources + SHA-256; do not regenerate the mask
+├── tools/
+│   └── materialize_assets.py       # Decodes .b64 asset payloads with SHA-256 checks
 └── tests/
     ├── test_processor.py  # timezone/day mapping, colour-mask behaviour
     └── test_layout.py       # card sizing, aspect-ratio, footer content
@@ -108,6 +111,7 @@ Send it a photo from Telegram to test it.
 ## Test
 
 ```bash
+python tools/materialize_assets.py
 pytest tests/ -v
 ```
 
@@ -138,11 +142,14 @@ Pi, etc.) since this uses polling rather than webhooks:
 - Fonts are bundled (Liberation Sans/Serif, SIL Open Font License) rather
   than relying on system fonts being present, since the deploy target is
   unknown and headless Linux images often lack any TrueType fonts at all.
-- The footer icon is the real Accurova logo (from the reference upload),
-  converted once into a greyscale alpha mask (`assets/accurova_icon_mask.png`)
-  — white glyph, transparent background — so it can be tinted any colour
-  at runtime (`config.CAMERA_ICON_COLOR`) and composited cleanly onto the
-  white footer with no background box or halo. No network fetch involved.
+- The footer icon is Julian's actual Accurova mask from
+  `accurova-abcd.zip` (`assets/accurova_icon_mask.png`, 953x953 greyscale
+  alpha mask) — white glyph, transparent background — so it can be
+  tinted any colour at runtime (`config.CAMERA_ICON_COLOR`) and
+  composited cleanly onto the white footer with no background box or
+  halo. It is the source of truth; do not regenerate it from an SVG or
+  approximation. Provenance and SHA-256 values live in
+  `assets/PROVENANCE.md`.
 - Max input size is capped at 20 MB (`config.MAX_INPUT_FILE_SIZE_BYTES`) —
   generous for Telegram-compressed photos, protective against abuse.
 - JPEG output at quality 92 — a reasonable "professional photography"

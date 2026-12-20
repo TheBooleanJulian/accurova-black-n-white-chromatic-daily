@@ -24,9 +24,9 @@ FONT_DAY = FONTS_DIR / "LiberationSans-Bold.ttf"          # bold day name
 FONT_DATE = FONTS_DIR / "LiberationSans-Regular.ttf"      # regular date
 
 # Accurova logo, footer icon (bottom-right). Stored as a greyscale alpha
-# mask (white glyph = opaque, black background = transparent) derived once
-# from the brand asset, so the footer can tint it any colour at runtime —
-# see CAMERA_ICON_COLOR below and _load_icon() in layout.py.
+# mask (white glyph = opaque, black background = transparent). This is
+# Julian's actual 953x953 mask from accurova-abcd.zip — the source of
+# truth; do not regenerate it. See assets/PROVENANCE.md.
 ACCUROVA_ICON_MASK = ASSETS_DIR / "accurova_icon_mask.png"
 
 # --------------------------------------------------------------------------
