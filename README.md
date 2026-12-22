@@ -24,6 +24,12 @@ No commands, no menus, no settings. That's the whole product.
 The weekday and date are always computed in **Asia/Singapore**, never the
 server's local timezone (configurable via `ABCD_TIMEZONE`).
 
+## Screenshots
+
+Demo chat with a sample picture, using a card made by the bot's own image code. It is not a capture of a real Telegram conversation.
+
+![Demo chat: a sample picture returned in black and white with only the fuchsia flowers in colour](docs/screenshots/demo-chat.png)
+
 ## Architecture
 
 ```
